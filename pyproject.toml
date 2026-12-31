@@ -1,0 +1,17 @@
+[project]
+name = "issue-cmd"
+version = "1.0.0"
+description = "Issue comments as a command line, GitHub Actions as the backend"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
