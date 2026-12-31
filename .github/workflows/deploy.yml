@@ -1,11 +1,12 @@
 name: deploy
 
-# The bot dispatches this workflow when someone comments `/deploy staging`.
+# 由 `/deploy <env>` 通过 workflow_dispatch 触发。
+# production 发布到 GitHub Pages；staging / preview 只构建，不发布。
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Deploy target"
+        description: "staging/preview 只构建，production 发布到 GitHub Pages"
         required: true
         default: "staging"
         type: choice
@@ -26,44 +27,67 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
   issues: write
 
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - name: Show request
-        env:
-          ENVIRONMENT: ${{ inputs.environment }}
-          REQUESTED_BY: ${{ inputs.requested_by }}
-          ISSUE_NUMBER: ${{ inputs.issue }}
-        run: |
-          echo "environment: $ENVIRONMENT"
-          echo "requested by: $REQUESTED_BY"
-          echo "report to issue: #$ISSUE_NUMBER"
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Deploy (placeholder)
-        env:
-          ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          echo "Replace this step with your real deploy command."
-          echo "Pretending to deploy to $ENVIRONMENT..."
-          sleep 3
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
 
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.event.inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  report:
+    needs: [build, deploy]
+    if: always() && github.event.inputs.issue != ''
+    runs-on: ubuntu-latest
+    steps:
       - name: Report back to issue
-        if: inputs.issue != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE_NUMBER: ${{ inputs.issue }}
-          ENVIRONMENT: ${{ inputs.environment }}
-          REQUESTED_BY: ${{ inputs.requested_by }}
+          ISSUE_NUMBER: ${{ github.event.inputs.issue }}
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          REQUESTED_BY: ${{ github.event.inputs.requested_by }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$REQUESTED_BY" ]; then REQUESTED_BY="someone"; fi
-          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body "✅ 部署到 **$ENVIRONMENT** 完成（由 @$REQUESTED_BY 触发）· $RUN_URL"
+          if [ "$BUILD_RESULT" != "success" ]; then
+            BODY="❌ **部署失败**：构建阶段出错（$ENVIRONMENT）。日志：$RUN_URL"
+          elif [ "$DEPLOY_RESULT" = "success" ]; then
+            BODY="✅ 已发布到 GitHub Pages：$PAGE_URL（由 @$REQUESTED_BY 触发）"
+          elif [ "$DEPLOY_RESULT" = "skipped" ]; then
+            BODY="📦 构建成功（$ENVIRONMENT），未发布。用 \`/deploy production\` 发布到 Pages。日志：$RUN_URL"
+          else
+            BODY="❌ **部署失败**：发布阶段出错（$ENVIRONMENT）。日志：$RUN_URL"
+          fi
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$BODY"

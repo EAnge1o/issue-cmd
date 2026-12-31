@@ -2,6 +2,8 @@
 
 把 issue 评论当命令行，把 GitHub Actions 当后端。零服务器、自带鉴权、自带审计。
 
+在线预览：https://eange1o.github.io/issue-cmd/
+
 ```
 用户评论：  /stats
               │
@@ -27,7 +29,7 @@ GitHub REST API（评论、标签、reactions、workflow_dispatch）
 
 注意：`issue_comment` 工作流只会从**默认分支**加载。改完 `bot.yml` 记得合进 `main`。
 
-想试部署命令，评论 `/deploy staging`。`deploy.yml` 里是占位步骤，把 `Deploy (placeholder)` 换成你真实的部署命令即可，跑完它会自己回帖到这个 issue。
+想试部署命令，评论 `/deploy production`，会把 `site/` 发布到 https://eange1o.github.io/issue-cmd/；用 `/deploy staging` 只构建不发布。跑完 `deploy.yml` 会把结果回帖到这个 issue。
 
 ## 内置命令
 
@@ -39,7 +41,7 @@ GitHub REST API（评论、标签、reactions、workflow_dispatch）
 | `/note add 内容` | 维护者 | 把一条备忘存进“评论数据库” |
 | `/note list` / `/note rm <id>` | 维护者 | 查看 / 删除备忘 |
 | `/label add bug` / `/label rm bug` / `/label list` | 维护者 | 管理当前 issue 的标签 |
-| `/deploy [staging\|production\|preview]` | 维护者 | 触发 `deploy.yml`，默认 staging |
+| `/deploy [staging\|production\|preview]` | 维护者 | production 发布 Pages，staging/preview 只构建 |
 
 别名：`/h`、`/ship`。加 `--new` 可以强制另起一条评论（默认视图类命令会更新原来那条）。
 
@@ -50,6 +52,18 @@ GitHub REST API（评论、标签、reactions、workflow_dispatch）
 - **维护者**：`OWNER`、`MEMBER`、`COLLABORATOR`。
 
 级别来自评论自带的 `author_association`，不需要额外查询。
+
+## 部署到 GitHub Pages
+
+这个仓库已经接好 Pages，发布源是 **GitHub Actions**：
+
+- `/deploy production`：把 `site/` 发布到 https://eange1o.github.io/issue-cmd/
+- `/deploy staging`、`/deploy preview`：只构建并上传 artifact，不发布，适合先验证
+- 跑完 `deploy.yml` 会把结果回帖到触发命令的 issue
+
+页面内容都在 `site/`，改完 HTML/CSS 再发一次 `/deploy production` 就更新。换成你自己的项目时，把 `deploy.yml` 里 `upload-pages-artifact` 的 `path` 指向构建产物（比如 `dist`），并在它前面加构建步骤。
+
+> 如果是 fork 出去的仓库，需要先在 Settings → Pages 里把 Source 设为 **GitHub Actions**。
 
 ## 三个关键设计
 
@@ -133,7 +147,8 @@ ruff check .
 
 ```
 .github/workflows/bot.yml     # 入口：issue_comment
-.github/workflows/deploy.yml  # /deploy 触发的占位部署
+.github/workflows/deploy.yml  # /deploy 触发：构建 site/ 并发布 Pages
+site/                         # GitHub Pages 落地页
 bot/main.py                   # 事件→解析→鉴权→执行→回帖
 bot/router.py                 # 命令注册表和权限
 bot/commands.py               # 所有命令实现

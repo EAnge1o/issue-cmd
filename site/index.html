@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>issue-cmd · 把 Issue 变成命令行</title>
+  <meta name="description" content="用 issue 评论当命令行，GitHub Actions 当后端。零服务器、三级权限、自带审计。">
+  <meta name="theme-color" content="#070a0f">
+  <meta property="og:title" content="issue-cmd · 把 Issue 变成命令行">
+  <meta property="og:description" content="在 issue 里评论 /stats、/note、/deploy，bot 在 Actions 里执行并回帖。">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%237ee787'%3E%3E_%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="./"><span class="brand-mark">&gt;_</span><span>issue-cmd</span></a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#features">特性</a>
+      <a href="#commands">命令</a>
+      <a href="#start">快速开始</a>
+    </nav>
+    <a class="nav-gh" href="https://github.com/EAnge1o/issue-cmd" target="_blank" rel="noreferrer">GitHub ↗</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="pill"><span class="dot"></span> GitHub Actions · 零服务器</div>
+      <h1>把 Issue 变成<br><span class="gradient">命令行</span></h1>
+      <p class="lede">
+        在任意 issue 里评论 <code>/stats</code>、<code>/note add</code>、<code>/deploy</code>，
+        bot 在 Actions 里执行、鉴权、回帖。没有服务器，没有数据库，也没有要维护的进程。
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/EAnge1o/issue-cmd" target="_blank" rel="noreferrer">查看源码</a>
+        <a class="btn ghost" href="#start">5 分钟上手</a>
+      </div>
+
+      <div class="terminal" aria-label="issue 评论示例">
+        <div class="terminal-bar">
+          <span class="traffic red"></span><span class="traffic yellow"></span><span class="traffic green"></span>
+          <span class="terminal-title">EAnge1o/issue-cmd · issue #1</span>
+        </div>
+        <div class="terminal-body">
+          <div class="comment user">
+            <div class="avatar">EA</div>
+            <div class="comment-main">
+              <div class="comment-meta"><strong>EAnge1o</strong><span>刚刚</span></div>
+              <code class="cmd">/stats</code>
+            </div>
+          </div>
+          <div class="comment bot">
+            <div class="avatar bot">&gt;_</div>
+            <div class="comment-main">
+              <div class="comment-meta"><strong>github-actions[bot]</strong><span>1.3s · 运行日志</span></div>
+              <div class="reply">
+                <div class="reply-head">✅ <code>/stats</code></div>
+                <div class="stats-row">
+                  <span>⭐ <b>1,234</b></span>
+                  <span>🍴 <b>56</b></span>
+                  <span>👀 <b>7</b></span>
+                  <span>🎫 <b>8</b></span>
+                </div>
+                <div class="lang"><span>Python</span><span class="bar"><i style="width:80%"></i></span><span>80%</span></div>
+                <div class="lang"><span>JS</span><span class="bar"><i style="width:20%"></i></span><span>20%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <p class="kicker">WHY</p>
+      <h2>少一个服务，多一条命令</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="icon">⚡</div>
+          <h3>零服务器</h3>
+          <p>执行全在 GitHub Actions 里。公开仓库免费，不用养 VPS，也不用管进程和证书。</p>
+        </article>
+        <article class="card">
+          <div class="icon">🔒</div>
+          <h3>三级权限</h3>
+          <p>靠评论自带的 <code>author_association</code> 鉴权。看统计给贡献者，写操作只给维护者。</p>
+        </article>
+        <article class="card">
+          <div class="icon">🗄️</div>
+          <h3>评论即数据库</h3>
+          <p><code>/note</code> 把 JSON 写进 bot 自己的评论，原地更新，不刷屏，用 API 就能导出。</p>
+        </article>
+        <article class="card">
+          <div class="icon">🧾</div>
+          <h3>自带审计</h3>
+          <p>每次运行有 job summary，事件类命令永远追加新评论，谁在什么时候干了什么一目了然。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="commands" class="section">
+      <p class="kicker">COMMANDS</p>
+      <h2>内置命令</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>命令</th><th>权限</th><th>作用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/help</code></td><td><span class="tag anyone">所有人</span></td><td>命令列表和用法</td></tr>
+            <tr><td><code>/ping</code></td><td><span class="tag contributor">贡献者</span></td><td>检查 bot 在线，显示你的权限关系</td></tr>
+            <tr><td><code>/stats</code></td><td><span class="tag contributor">贡献者</span></td><td>star、fork、语言分布、最新 release</td></tr>
+            <tr><td><code>/note add 内容</code></td><td><span class="tag member">维护者</span></td><td>把备忘存进评论数据库</td></tr>
+            <tr><td><code>/label add bug</code></td><td><span class="tag member">维护者</span></td><td>管理当前 issue 的标签</td></tr>
+            <tr><td><code>/deploy production</code></td><td><span class="tag member">维护者</span></td><td>触发 deploy.yml，发布到 GitHub Pages</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">视图类命令会原地更新同一条评论；加 <code>--new</code> 可以强制新开一条。</p>
+    </section>
+
+    <section id="start" class="section">
+      <p class="kicker">QUICK START</p>
+      <h2>三步跑起来</h2>
+      <ol class="steps">
+        <li>
+          <div class="step-num">01</div>
+          <div><h3>复制模板</h3><p>Fork 仓库，或者把代码推到你的账号下。</p></div>
+        </li>
+        <li>
+          <div class="step-num">02</div>
+          <div><h3>打开写权限</h3><p><code>Settings → Actions → General</code> 里把 Workflow permissions 设为 <b>Read and write</b>。</p></div>
+        </li>
+        <li>
+          <div class="step-num">03</div>
+          <div><h3>发一条命令</h3><p>开个 issue，评论 <code>/help</code>，几秒后 bot 就会回帖。</p></div>
+        </li>
+      </ol>
+      <div class="code-card">
+        <div class="code-head"><span>终端</span><button class="copy" data-copy="/help" type="button">复制</button></div>
+        <pre><code>/help
+/note add 把 README 的部署章节补上
+/deploy production</code></pre>
+      </div>
+    </section>
+
+    <section class="final">
+      <h2>你的下一条 issue，就是入口</h2>
+      <p>不用再为一个小工具开服务器。一个 issue，一次评论，就够了。</p>
+      <a class="btn primary" href="https://github.com/EAnge1o/issue-cmd" target="_blank" rel="noreferrer">去 GitHub 看看</a>
+    </section>
+  </main>
+
+  <footer>
+    <span>&gt;_ issue-cmd</span>
+    <span>Built with GitHub Actions · <a href="https://github.com/EAnge1o/issue-cmd">EAnge1o/issue-cmd</a></span>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy').forEach(function (button) {
+      button.addEventListener('click', function () {
+        navigator.clipboard.writeText(button.dataset.copy || '').then(function () {
+          var old = button.textContent;
+          button.textContent = '已复制';
+          setTimeout(function () { button.textContent = old; }, 1200);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
